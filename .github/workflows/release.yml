@@ -1,0 +1,141 @@
+name: Release
+
+# Läuft bei jedem Merge auf main. Reihenfolge: prüfen → Produktions-Migration
+# (nur wenn neue Migrationen dabei sind, mit Freigabe) → Deployment → Smoke-Test → Tag.
+# Vercel deployt main nicht selbst (vercel.json), damit neuer Code nie vor der Migration live geht.
+on:
+  push:
+    branches: [main]
+    paths-ignore:
+      - "docs/**"
+      - "features/**"
+      - "**/*.md"
+      - ".claude/**"
+  workflow_dispatch:
+
+concurrency:
+  group: production
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    outputs:
+      migrations: ${{ steps.mig.outputs.changed }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm test
+      - name: Neue Migrationen seit dem letzten Release?
+        id: mig
+        run: |
+          last=$(git describe --tags --match 'release-*' --abbrev=0 2>/dev/null || true)
+          if [ -z "$last" ]; then range="$(git rev-list --max-parents=0 HEAD | tail -1)..HEAD"; else range="$last..HEAD"; fi
+          if git diff --name-only "$range" -- supabase/migrations | grep -q '\.sql$'; then
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+          fi
+
+  migrate:
+    needs: verify
+    if: needs.verify.outputs.migrations == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    # Die Umgebung "production" verlangt deine Freigabe in GitHub (siehe docs/setup.md).
+    environment: production
+    env:
+      SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+      SUPABASE_DB_PASSWORD: ${{ secrets.PROD_DB_PASSWORD }}
+      PROJECT_REF: ${{ vars.PROD_PROJECT_REF }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Migrationen auf Produktion
+        run: |
+          test -n "$SUPABASE_ACCESS_TOKEN" && test -n "$PROJECT_REF" || { echo "::error::Supabase-Secrets für Produktion fehlen (docs/setup.md)"; exit 1; }
+          npx supabase link --project-ref "$PROJECT_REF" --password "$SUPABASE_DB_PASSWORD"
+          npx supabase db push --password "$SUPABASE_DB_PASSWORD"
+
+  deploy:
+    needs: [verify, migrate]
+    if: >-
+      always() && needs.verify.result == 'success' &&
+      (needs.migrate.result == 'success' || needs.migrate.result == 'skipped')
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    outputs:
+      url: ${{ steps.deploy.outputs.url }}
+    env:
+      VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+      VERCEL_ORG_ID: ${{ vars.VERCEL_ORG_ID }}
+      VERCEL_PROJECT_ID: ${{ vars.VERCEL_PROJECT_ID }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Vercel eingerichtet?
+        id: cfg
+        run: |
+          if [ -z "$VERCEL_PROJECT_ID" ]; then
+            echo "::notice::Vercel ist noch nicht eingerichtet (/foundation). Deployment übersprungen."
+          elif [ -z "$VERCEL_TOKEN" ]; then
+            echo "::error::VERCEL_TOKEN fehlt (docs/setup.md, Abschnitt 4)"; exit 1
+          else
+            echo "run=true" >> "$GITHUB_OUTPUT"
+          fi
+      - if: steps.cfg.outputs.run == 'true'
+        run: npm install --global vercel@68.0.0
+      - if: steps.cfg.outputs.run == 'true'
+        run: vercel pull --yes --environment=production --token="$VERCEL_TOKEN"
+      - if: steps.cfg.outputs.run == 'true'
+        run: vercel build --prod --token="$VERCEL_TOKEN"
+      - id: deploy
+        if: steps.cfg.outputs.run == 'true'
+        run: echo "url=$(vercel deploy --prebuilt --prod --token="$VERCEL_TOKEN")" >> "$GITHUB_OUTPUT"
+
+  smoke:
+    needs: deploy
+    if: needs.deploy.outputs.url != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      PLAYWRIGHT_BASE_URL: ${{ vars.PRODUCTION_URL || needs.deploy.outputs.url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - name: Smoke-Tests gegen ${{ env.PLAYWRIGHT_BASE_URL }}
+        run: npx playwright test --grep @smoke --project=desktop
+
+  tag:
+    needs: smoke
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Release-Tag setzen
+        run: |
+          tag="release-$(date -u +%Y%m%d-%H%M)-${GITHUB_SHA::7}"
+          git tag "$tag" && git push origin "$tag"
+          echo "::notice::Live als $tag"

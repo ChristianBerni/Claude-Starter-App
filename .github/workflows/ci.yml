@@ -1,0 +1,70 @@
+name: CI
+
+# Läuft bei jedem Pull Request. Die Job-Namen "checks" und "e2e-preview"
+# (in e2e-preview.yml) sind im Branch-Schutz von main als Pflicht eingetragen.
+on:
+  pull_request:
+    branches: [main]
+
+concurrency:
+  group: ci-${{ github.head_ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm test
+      - name: Spec-Prüfung
+        run: npm run specs:check
+      - run: npm run build
+        env:
+          NEXT_PUBLIC_APP_ENV: preview
+
+  migrate-staging:
+    # Spielt neue Migrationen in die Test-Datenbank ein, damit die Preview mit dem
+    # richtigen Schema läuft. Überspringt sich, solange Supabase nicht eingerichtet ist.
+    needs: checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    concurrency:
+      group: staging-db
+      cancel-in-progress: false
+    env:
+      SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+      SUPABASE_DB_PASSWORD: ${{ secrets.STAGING_DB_PASSWORD }}
+      PROJECT_REF: ${{ vars.STAGING_PROJECT_REF }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Supabase konfiguriert?
+        id: cfg
+        run: |
+          if [ -n "$SUPABASE_ACCESS_TOKEN" ] && [ -n "$PROJECT_REF" ] && ls supabase/migrations/*.sql >/dev/null 2>&1; then
+            echo "run=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice::Keine Migrationen oder Supabase nicht eingerichtet, übersprungen."
+          fi
+      - uses: actions/setup-node@v4
+        if: steps.cfg.outputs.run == 'true'
+        with:
+          node-version: 22
+          cache: npm
+      - if: steps.cfg.outputs.run == 'true'
+        run: npm ci
+      - name: Migrationen auf Staging
+        if: steps.cfg.outputs.run == 'true'
+        run: |
+          npx supabase link --project-ref "$PROJECT_REF" --password "$SUPABASE_DB_PASSWORD"
+          npx supabase db push --password "$SUPABASE_DB_PASSWORD"
