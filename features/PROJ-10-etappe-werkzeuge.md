@@ -1,0 +1,9 @@
+---
+id: PROJ-10
+title: Anleitung Etappe 1: Werkzeuge einrichten (macOS)
+status: backlog
+priority: P0
+depends_on: [PROJ-1, PROJ-6]
+---
+
+Alle Schritte, um auf einem frischen Mac Terminal, Git, Node, VS Code und Claude Code einzurichten, jeweils mit Erklärung für Einsteiger, Screenshots und Prüfregel.
