@@ -4,6 +4,7 @@ Technische Entscheidungen mit Begründung. Neueste oben. Produktentscheidungen z
 
 | Datum | Entscheidung | Begründung | Alternativen |
 | --- | --- | --- | --- |
+| 2026-12-06 | Neuanmeldungen in Produktion gesperrt bis zum öffentlichen Start (nur der Betreiber hat ein Konto) | Ohne Datenschutzerklärung keine personenbezogenen Daten Fremder speichern | Login offen lassen, Login-Knopf ausblenden, Produktion per Vercel-Schutz sperren |
 | 2026-12-05 | Supabase: Data API an, keine automatische Freigabe neuer Tabellen, RLS automatisch an. Rechte vergibt jede Migration ausdrücklich | Eine vergessene Tabelle ist nie aus Versehen erreichbar, RLS als Netz darunter | Automatische Freigabe für alle neuen Tabellen (Supabase-Standard) |
 | 2026-12-05 | Fortschritt ohne Login nur im Browser (`localStorage`) | Kein Konto nötig, um anzufangen, keine Daten auf dem Server ohne Einwilligung | Anonyme Supabase-Sessions, Login von Anfang an Pflicht |
 | 2026-12-05 | E2E-Tests melden sich mit einem E-Mail-Testkonto an, das nur im Staging-Projekt aktiv ist | GitHub-OAuth lässt sich in Tests nicht durchspielen, und Produktion bleibt bei nur GitHub | OAuth in Tests nachbilden, eigene Test-Login-Route in der App |
