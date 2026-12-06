@@ -70,8 +70,8 @@ jobs:
       - name: Migrationen auf Produktion
         run: |
           test -n "$SUPABASE_ACCESS_TOKEN" && test -n "$PROJECT_REF" || { echo "::error::Supabase-Secrets für Produktion fehlen (docs/setup.md)"; exit 1; }
-          npx supabase link --project-ref "$PROJECT_REF" --password "$SUPABASE_DB_PASSWORD"
-          npx supabase db push --password "$SUPABASE_DB_PASSWORD"
+          # Supabase CLI v3: ohne --remote zielt db push auf die lokale Datenbank. link braucht es nicht.
+          npx supabase db push --remote="$PROJECT_REF" --password "$SUPABASE_DB_PASSWORD" --yes
 
   deploy:
     needs: [verify, migrate]
