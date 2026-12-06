@@ -41,9 +41,10 @@ Lokal in `.env.local` die Staging-Werte eintragen.
    | `NEXT_PUBLIC_SUPABASE_URL` | Staging-URL | Prod-URL |
    | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Staging-Key | Prod-Key |
 
-4. **Bypass für Tests:** Settings → Deployment Protection → Protection Bypass for Automation → Secret erzeugen und kopieren. Die Previews bleiben für Fremde geschützt, die Tests in CI kommen durch.
-5. **Token für den Release-Workflow:** Account Settings → Tokens → neues Token mit Zugriff auf dieses Team.
-6. Optional eigene Domain: Settings → Domains.
+4. **Deployments an GitHub melden:** Settings → Git → **`deployment_status Events`** einschalten. Neue Projekte haben das aus. Ohne diese Meldung startet `e2e-preview` nie, und wegen des Branch-Schutzes lässt sich kein Pull Request mergen.
+5. **Bypass für Tests:** Settings → Deployment Protection → Protection Bypass for Automation → Secret erzeugen und kopieren. Die Previews bleiben für Fremde geschützt, die Tests in CI kommen durch.
+6. **Token für den Release-Workflow:** Account Settings → Tokens → neues Token mit Zugriff auf dieses Team.
+7. Optional eigene Domain: Settings → Domains.
 
 Hinweis: Vercel Hobby ist kostenlos, aber nur für nicht-kommerzielle Projekte erlaubt.
 
@@ -53,10 +54,10 @@ Unter Settings → Secrets and variables → Actions, oder per CLI (`gh secret s
 
 | Name | Art | Wert | Wofür |
 | --- | --- | --- | --- |
-| `VERCEL_TOKEN` | Secret | Token aus 3.5 | Release-Deployment |
+| `VERCEL_TOKEN` | Secret | Token aus 3.6 | Release-Deployment |
 | `VERCEL_ORG_ID` | Variable | `orgId` aus `.vercel/project.json` | Release-Deployment |
 | `VERCEL_PROJECT_ID` | Variable | `projectId` aus `.vercel/project.json` | Release-Deployment |
-| `VERCEL_AUTOMATION_BYPASS_SECRET` | Secret | Secret aus 3.4 | E2E gegen Previews |
+| `VERCEL_AUTOMATION_BYPASS_SECRET` | Secret | Secret aus 3.5 | E2E gegen Previews |
 | `PRODUCTION_URL` | Variable | z. B. `https://mein-projekt.vercel.app` | Smoke-Test nach dem Release |
 | `SUPABASE_ACCESS_TOKEN` | Secret | Access Token aus 2 | Migrationen |
 | `STAGING_PROJECT_REF` | Variable | Ref von staging | Migrationen in CI |

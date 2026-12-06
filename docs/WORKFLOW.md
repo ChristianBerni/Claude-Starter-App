@@ -169,6 +169,7 @@ Der längste Schritt. Claude führt dich durch `docs/setup.md` und wartet nach j
 - [ ] 🌐 **Supabase** (nur wenn das PRD eine Datenbank vorsieht):
   - [ ] Projekt `<name>-staging` anlegen, Werte notieren (Ref, Passwort, URL, Key)
   - [ ] Projekt `<name>-prod` anlegen, gleiche Region, Werte notieren
+  - [ ] In beiden Projekten oben auf **Connect** klicken und den Wert bei **host:** notieren (z. B. `aws-1-eu-west-1.pooler.supabase.com`). Über diesen Pooler erreicht GitHub die Datenbank, denn GitHub kann kein IPv6. **Nicht** „Enable IPv4 add-on“ klicken, das kostet Geld.
   - [ ] Access Token anlegen (Account → Access Tokens)
   - [ ] Bei Login: Site URL und Redirect URLs eintragen (genau wie in `docs/setup.md`, Abschnitt 2)
   - [ ] Die Staging-Werte in `.env.local` eintragen. Das machst **du** in VS Code (Datei links im Explorer anklicken, Werte hinter das `=` schreiben, `Cmd` + `S`). Claude darf `.env`-Dateien absichtlich nicht lesen.
@@ -176,6 +177,7 @@ Der längste Schritt. Claude führt dich durch `docs/setup.md` und wartet nach j
   - [ ] **Add New → Project**, das Repo importieren, nichts ändern, **Deploy**
   - [ ] 🖥 `npx vercel login`, dann `npx vercel link` und die Fragen bestätigen
   - [ ] Umgebungsvariablen für Preview und Production setzen (Tabelle in `docs/setup.md`, Abschnitt 3)
+  - [ ] Settings → Git → **`deployment_status Events`** einschalten. Ohne diesen Schalter starten die Tests gegen die Preview nie.
   - [ ] Protection Bypass for Automation: Secret erzeugen
   - [ ] Token für den Release-Workflow anlegen
 - [ ] 💬 **GitHub-Secrets:** Claude setzt sie mit `gh secret set`. Wenn er nach einem Wert fragt, fügst du ihn ein. Er prüft am Ende mit `gh secret list`.
