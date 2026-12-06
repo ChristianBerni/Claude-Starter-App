@@ -24,6 +24,7 @@ Zwei Projekte auf supabase.com, beide in derselben Region:
 - URL und Key stehen unter Project Settings → API.
 - Persönliches Access Token: Account → Access Tokens → neues Token.
 - Mit Login: unter Authentication → URL Configuration die Produktions-Domain als Site URL eintragen. Beim Staging-Projekt zusätzlich `http://localhost:3000/**` und `https://*-<vercel-team>.vercel.app/**` als Redirect URLs.
+- **Pooler-Host:** oben im Projekt auf **Connect** → Wert bei **host:** (Shared pooler). GitHub-Runner können kein IPv6, die direkte Datenbankadresse ist nur IPv6, deshalb laufen Migrationen in CI über den Pooler. Das kostenpflichtige „IPv4 add-on“ ist nicht nötig.
 - Kostenlose Projekte pausieren nach 7 Tagen ohne Zugriff. Für eine echte Produktion später auf den bezahlten Plan wechseln.
 
 Lokal in `.env.local` die Staging-Werte eintragen.
@@ -59,8 +60,10 @@ Unter Settings → Secrets and variables → Actions, oder per CLI (`gh secret s
 | `PRODUCTION_URL` | Variable | z. B. `https://mein-projekt.vercel.app` | Smoke-Test nach dem Release |
 | `SUPABASE_ACCESS_TOKEN` | Secret | Access Token aus 2 | Migrationen |
 | `STAGING_PROJECT_REF` | Variable | Ref von staging | Migrationen in CI |
+| `STAGING_POOLER_HOST` | Variable | Host des Shared Pooler von staging (Connect → host, z. B. `aws-1-eu-west-1.pooler.supabase.com`) | Migrationen in CI über IPv4 |
 | `STAGING_DB_PASSWORD` | Secret | Passwort von staging | Migrationen in CI |
 | `PROD_PROJECT_REF` | Variable | Ref von prod | Release-Migration |
+| `PROD_POOLER_HOST` | Variable | Host des Shared Pooler von prod | Release-Migration über IPv4 |
 | `PROD_DB_PASSWORD` | Secret | Passwort von prod (als Secret der Umgebung `production`) | Release-Migration |
 | `E2E_USER_EMAIL`, `E2E_USER_PASSWORD` | Secret | Testkonto im Staging-Projekt | E2E-Tests mit Login |
 
