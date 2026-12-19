@@ -6,11 +6,16 @@ name: Release
 on:
   push:
     branches: [main]
-    paths-ignore:
-      - "docs/**"
-      - "features/**"
-      - "**/*.md"
-      - ".claude/**"
+    # Reine Doku löst kein Deployment aus. Die Reihenfolge zählt, das letzte passende Muster gewinnt:
+    # Markdown ist Doku, außer in content/, dort sind es die Inhalte der App.
+    paths:
+      - "**"
+      - "!docs/**"
+      - "!features/**"
+      - "!.claude/**"
+      - "!**/*.md"
+      - "content/**"
+      - "!content/SCHREIBANLEITUNG.md"
   workflow_dispatch:
 
 concurrency:
@@ -119,7 +124,8 @@ jobs:
 
   smoke:
     needs: deploy
-    if: needs.deploy.outputs.url != ''
+    # Ohne !cancelled() überspringt GitHub den Job, sobald "migrate" übersprungen wurde.
+    if: ${{ !cancelled() && needs.deploy.result == 'success' && needs.deploy.outputs.url != '' }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     env:
@@ -137,6 +143,7 @@ jobs:
 
   tag:
     needs: smoke
+    if: ${{ !cancelled() && needs.smoke.result == 'success' }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
