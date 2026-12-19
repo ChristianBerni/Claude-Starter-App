@@ -1,0 +1,14 @@
+# Die vier Etappen der Anleitung. Die id nie ändern, daran hängt der Fortschritt der Nutzer.
+etappen:
+  - id: werkzeuge
+    titel: Werkzeuge einrichten
+    reihenfolge: 1
+  - id: konten
+    titel: Konten anlegen
+    reihenfolge: 2
+  - id: projekt
+    titel: Projekt aufsetzen
+    reihenfolge: 3
+  - id: erste-aenderung
+    titel: Erste Änderung live
+    reihenfolge: 4

@@ -29,6 +29,8 @@ jobs:
       - run: npm test
       - name: Spec-Prüfung
         run: npm run specs:check
+      - name: Inhaltsprüfung
+        run: npm run content:check
       - run: npm run build
         env:
           NEXT_PUBLIC_APP_ENV: preview

@@ -1,0 +1,43 @@
+# Die technischen Bausteine und wie sie zusammenspielen. Daraus entsteht das Bild auf der Übersicht.
+bausteine:
+  - id: rechner
+    name: Dein Rechner
+    kurztext: Hier arbeitest du
+    erklaerung: >-
+      Auf deinem Rechner liegt eine Kopie deines Projekts. In VS Code siehst du die Dateien, im Terminal
+      gibst du Befehle ein, und Claude Code schreibt mit dir zusammen den Code.
+    orte: [rechner, terminal, vscode]
+  - id: github
+    name: GitHub
+    kurztext: Hier liegt dein Code
+    erklaerung: >-
+      GitHub bewahrt dein Projekt und jede frühere Version davon auf. Jede Änderung wird hier automatisch
+      geprüft, bevor du sie übernimmst.
+    orte: [github]
+  - id: vercel
+    name: Vercel
+    kurztext: Hier läuft deine App
+    erklaerung: >-
+      Vercel macht aus deinem Code eine Website. Für jede Änderung gibt es eine eigene Vorschau, und die
+      fertige App ist für alle unter einer festen Adresse erreichbar.
+    orte: [vercel]
+  - id: supabase
+    name: Supabase
+    kurztext: Hier liegen deine Daten
+    erklaerung: >-
+      Supabase speichert die Daten deiner App in einer Datenbank und kümmert sich um die Anmeldung. Es gibt
+      zwei getrennte Projekte, eines zum Testen und eines für echte Nutzer.
+    orte: [supabase]
+verbindungen:
+  - von: rechner
+    nach: github
+    beschriftung: lädt deinen Code hoch
+  - von: github
+    nach: vercel
+    beschriftung: baut die App
+  - von: github
+    nach: supabase
+    beschriftung: ändert den Aufbau der Datenbank
+  - von: vercel
+    nach: supabase
+    beschriftung: liest und speichert Daten

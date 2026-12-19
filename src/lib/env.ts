@@ -8,7 +8,10 @@ import { z } from "zod";
 const schema = z.object({
   NEXT_PUBLIC_SUPABASE_URL: z.url().optional(),
   NEXT_PUBLIC_SUPABASE_ANON_KEY: z.string().min(1).optional(),
-  NEXT_PUBLIC_APP_ENV: z.enum(["local", "preview", "production"]).default("local"),
+  // Ohne Angabe gilt eine gebaute App als Produktion, damit Entwürfe nie aus Versehen öffentlich werden.
+  NEXT_PUBLIC_APP_ENV: z
+    .enum(["local", "preview", "production"])
+    .default(process.env.NODE_ENV === "production" ? "production" : "local"),
 });
 
 export const env = schema.parse({
