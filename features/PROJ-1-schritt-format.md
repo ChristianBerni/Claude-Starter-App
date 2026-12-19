@@ -1,7 +1,7 @@
 ---
 id: PROJ-1
 title: Schritt-Format und Inhaltsprüfung
-status: specified
+status: in-build
 priority: P0
 depends_on: []
 ---
