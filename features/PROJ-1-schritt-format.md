@@ -1,7 +1,7 @@
 ---
 id: PROJ-1
 title: Schritt-Format und Inhaltsprüfung
-status: in-build
+status: in-review
 priority: P0
 depends_on: []
 ---
@@ -113,6 +113,12 @@ Pflichtabschnitte im Text: `## Warum?` und `## So geht's`. Optional: `## Hängen
 - Unbekannte oder doppelte Abschnitte, Text außerhalb der Abschnitte und Fragen ohne Antwort sind Mängel wie in AC-3.
 - Bilder sind nur als `![Beschreibung](/schritte/…)` erlaubt, weil andere Formen nicht geprüft werden.
 
+**Nach der Prüfung ergänzt (c9441cb):**
+- Alle vier Etappen müssen in `content/etappen.yml` stehen, im Ordner `content/schritte/` sind nur `.md`-Dateien erlaubt.
+- Bilder, die sich nicht prüfen lassen, und nicht geschlossene Codeblöcke sind Mängel.
+- Entwürfe erscheinen nur, wenn die Umgebung ausdrücklich `local` oder `preview` ist. Fehlt `NEXT_PUBLIC_APP_ENV`, gilt eine gebaute App als Produktion (`src/lib/env.ts`).
+- Die Beispieldaten der Tests enthalten jetzt alle vier Etappen statt zwei, weil eine fehlende Etappe nun ein Fehler ist.
+
 **Offen, außerhalb dieses Features:** Der Release-Workflow ignoriert Änderungen, die nur `.md`-Dateien betreffen (`paths-ignore` in `.github/workflows/release.yml`). Ein Pull Request, der nur Schritte ändert, geht deshalb nach dem Merge nicht live. Muss vor den ersten Inhalten (PROJ-10 bis PROJ-13) gelöst sein.
 
 ## Prüfbericht
@@ -120,17 +126,17 @@ Geprüft am 2026-12-19, Commit 750ec17, Preview https://startklar-git-feat-proj-
 
 Kein Critical, kein High. Durch den Prüfer mit eigenen Testordnern nachgestellt, außer den beiden letzten Punkten (Doku und Workflow, gelesen).
 
-- [ ] **Medium** AC-4: Fehlende Bilder bleiben unbemerkt, wenn die Beschreibung eckige Klammern enthält, bei der Kurzform `![Bild]` und bei einem Bild zwischen einzelnen Backticks in verschiedenen Absätzen (src/lib/content.ts:434, :438, :313)
-- [ ] **Low** „Hängengeblieben?“ geht ohne Meldung verloren, wenn ein Codeblock direkt am Listenpunkt beginnt (src/lib/content.ts:299)
-- [ ] **Low** AC-7: Doppelte oder unpassende `id` ist bei Entwürfen nur eine Warnung, wenn auch ihre Form ungültig ist (src/lib/content.ts:364)
-- [ ] **Low** AC-3: Abschnitte nur mit Kommentar oder bloßer Überschrift gelten als gefüllt (src/lib/content.ts:406)
-- [ ] **Low** AC-8: Private Schlüssel, Datenbank-Adressen mit Passwort, `AKIA…`, `AIza…` und `ghp_…` nach einem Unterstrich werden nicht erkannt (src/lib/content.ts:148)
-- [ ] **Low** Dateien mit anderer Endung als `.md` in `content/schritte/` werden still ignoriert (src/lib/content.ts:497)
-- [ ] **Low** AC-11: Fehlt eine ganze Etappe, merkt das nur ein Unit-Test, nicht `content:check` (src/lib/content.ts:120)
-- [ ] **Low** AC-9: `loadGuide` zeigt Entwürfe auch bei unbekannter Umgebung. Fehlt `NEXT_PUBLIC_APP_ENV` in Produktion, gilt `local` (src/lib/content.ts:530, src/lib/env.ts:11)
-- [ ] **Low** Leeres freiwilliges Feld wird als „fehlt“ gemeldet (src/lib/content.ts:204)
+- [x] **Medium** AC-4: Fehlende Bilder bleiben unbemerkt, wenn die Beschreibung eckige Klammern enthält, bei der Kurzform `![Bild]` und bei einem Bild zwischen einzelnen Backticks in verschiedenen Absätzen (src/lib/content.ts:434, :438, :313) → behoben in c9441cb
+- [x] **Low** „Hängengeblieben?“ geht ohne Meldung verloren, wenn ein Codeblock direkt am Listenpunkt beginnt (src/lib/content.ts:299) → behoben in c9441cb
+- [x] **Low** AC-7: Doppelte oder unpassende `id` ist bei Entwürfen nur eine Warnung, wenn auch ihre Form ungültig ist (src/lib/content.ts:364) → behoben in c9441cb
+- [x] **Low** AC-3: Abschnitte nur mit Kommentar oder bloßer Überschrift gelten als gefüllt (src/lib/content.ts:406) → behoben in c9441cb
+- [x] **Low** AC-8: Private Schlüssel, Datenbank-Adressen mit Passwort, `AKIA…`, `AIza…` und `ghp_…` nach einem Unterstrich werden nicht erkannt (src/lib/content.ts:148) → behoben in c9441cb
+- [x] **Low** Dateien mit anderer Endung als `.md` in `content/schritte/` werden still ignoriert (src/lib/content.ts:497) → behoben in c9441cb
+- [x] **Low** AC-11: Fehlt eine ganze Etappe, merkt das nur ein Unit-Test, nicht `content:check` (src/lib/content.ts:120) → behoben in c9441cb
+- [x] **Low** AC-9: `loadGuide` zeigt Entwürfe auch bei unbekannter Umgebung. Fehlt `NEXT_PUBLIC_APP_ENV` in Produktion, gilt `local` (src/lib/content.ts:530, src/lib/env.ts:11) → behoben in c9441cb
+- [x] **Low** Leeres freiwilliges Feld wird als „fehlt“ gemeldet (src/lib/content.ts:204) → behoben in c9441cb
 - [x] **Low** Release-Workflow überspringt reine `.md`-Änderungen, nur in dieser Spec vermerkt (.github/workflows/release.yml:13) → eigener Pull Request außerhalb von PROJ-1, als Voraussetzung in PROJ-10 bis PROJ-13 vermerkt
-- [ ] **Low** Doku: PROJ-4 nennt noch „Worum geht es“, `docs/architecture.md` verspricht die Prüfung beim Build, obwohl noch keine Seite die Inhalte lädt
+- [x] **Low** Doku: PROJ-4 nennt noch „Worum geht es“, `docs/architecture.md` verspricht die Prüfung beim Build, obwohl noch keine Seite die Inhalte lädt → behoben in c9441cb
 
 **Kriterien:** AC-3, AC-4, AC-7 und AC-11 mit den genannten Einschränkungen erfüllt, alle übrigen erfüllt.
 
