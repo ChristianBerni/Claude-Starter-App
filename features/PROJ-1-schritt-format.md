@@ -122,26 +122,24 @@ Pflichtabschnitte im Text: `## Warum?` und `## So geht's`. Optional: `## Hängen
 **Offen, außerhalb dieses Features:** Der Release-Workflow ignoriert Änderungen, die nur `.md`-Dateien betreffen (`paths-ignore` in `.github/workflows/release.yml`). Ein Pull Request, der nur Schritte ändert, geht deshalb nach dem Merge nicht live. Muss vor den ersten Inhalten (PROJ-10 bis PROJ-13) gelöst sein.
 
 ## Prüfbericht
-Geprüft am 2026-12-19, Commit 750ec17, Preview https://startklar-git-feat-proj-1-schritt-format-rossi21.vercel.app
+Geprüft am 2026-12-19, Commit d6cf076, Preview https://startklar-git-feat-proj-1-schritt-format-rossi21.vercel.app (zweite Prüfung)
 
-Kein Critical, kein High. Durch den Prüfer mit eigenen Testordnern nachgestellt, außer den beiden letzten Punkten (Doku und Workflow, gelesen).
+Kein Critical, kein High, kein Medium. Alle Akzeptanzkriterien sind erfüllt, AC-8 für die in der Spec genannte Form. Vom Prüfer mit eigenen Testordnern nachgestellt.
 
-- [x] **Medium** AC-4: Fehlende Bilder bleiben unbemerkt, wenn die Beschreibung eckige Klammern enthält, bei der Kurzform `![Bild]` und bei einem Bild zwischen einzelnen Backticks in verschiedenen Absätzen (src/lib/content.ts:434, :438, :313) → behoben in c9441cb
-- [x] **Low** „Hängengeblieben?“ geht ohne Meldung verloren, wenn ein Codeblock direkt am Listenpunkt beginnt (src/lib/content.ts:299) → behoben in c9441cb
-- [x] **Low** AC-7: Doppelte oder unpassende `id` ist bei Entwürfen nur eine Warnung, wenn auch ihre Form ungültig ist (src/lib/content.ts:364) → behoben in c9441cb
-- [x] **Low** AC-3: Abschnitte nur mit Kommentar oder bloßer Überschrift gelten als gefüllt (src/lib/content.ts:406) → behoben in c9441cb
-- [x] **Low** AC-8: Private Schlüssel, Datenbank-Adressen mit Passwort, `AKIA…`, `AIza…` und `ghp_…` nach einem Unterstrich werden nicht erkannt (src/lib/content.ts:148) → behoben in c9441cb
-- [x] **Low** Dateien mit anderer Endung als `.md` in `content/schritte/` werden still ignoriert (src/lib/content.ts:497) → behoben in c9441cb
-- [x] **Low** AC-11: Fehlt eine ganze Etappe, merkt das nur ein Unit-Test, nicht `content:check` (src/lib/content.ts:120) → behoben in c9441cb
-- [x] **Low** AC-9: `loadGuide` zeigt Entwürfe auch bei unbekannter Umgebung. Fehlt `NEXT_PUBLIC_APP_ENV` in Produktion, gilt `local` (src/lib/content.ts:530, src/lib/env.ts:11) → behoben in c9441cb
-- [x] **Low** Leeres freiwilliges Feld wird als „fehlt“ gemeldet (src/lib/content.ts:204) → behoben in c9441cb
-- [x] **Low** Release-Workflow überspringt reine `.md`-Änderungen, nur in dieser Spec vermerkt (.github/workflows/release.yml:13) → eigener Pull Request außerhalb von PROJ-1, als Voraussetzung in PROJ-10 bis PROJ-13 vermerkt
-- [x] **Low** Doku: PROJ-4 nennt noch „Worum geht es“, `docs/architecture.md` verspricht die Prüfung beim Build, obwohl noch keine Seite die Inhalte lädt → behoben in c9441cb
+- [x] **Low** AC-8: Bei privaten Schlüsseln und Passwörtern mit `@` kann ein Teil in der Fehlermeldung stehen (src/lib/content.ts:160, :169, :493) → PROJ-20
+- [x] **Low** AC-8: Fehlalarm bei Platzhaltern wie `PASSWORT` oder `$PASSWORT` in Datenbank-Adressen. Welche Form erlaubt ist, steht weder in der Meldung noch in der Schreibanleitung (src/lib/content.ts:162) → PROJ-20
+- [x] **Low** „Hängengeblieben?“ geht ohne Meldung verloren, wenn die Überschrift eingerückt ist oder das Leerzeichen nach `##` fehlt (src/lib/content.ts:334) → PROJ-20
+- [x] **Low** Eine leere Frage (`###` ohne Text) wird akzeptiert (src/lib/content.ts:461) → PROJ-20
+- [x] **Low** AC-3: Nicht geschlossener Kommentar, bloße Trennlinie und leerer Codeblock gelten als Inhalt (src/lib/content.ts:344) → PROJ-20
+- [x] **Low** Fehlt `NEXT_PUBLIC_APP_ENV`, meldet `/api/health` in jeder gebauten App `production`. Hinweis in `docs/setup.md` fehlt (src/lib/env.ts:14) → PROJ-20
+- [x] **Low** Fehlalarm „Codeblock ist nicht geschlossen“ bei einem Block direkt an einem Aufgabenpunkt oder in einem Kommentar (src/lib/content.ts:319) → akzeptiert: in der Anleitung kaum zu erwarten, der Fehlalarm fällt beim Schreiben sofort auf
+- [x] **Low** AC-4: Randfälle bei Bildern: maskierte Backticks, Code in der Beschreibung, Klammern im Dateinamen, auskommentierte Bilder (src/lib/content.ts:353, :357, :488) → akzeptiert: ungewöhnliche Schreibweisen, in der Anleitung kaum zu erwarten
+- [x] **Low** AC-8: Seltene Schlüsselformen werden nicht erkannt, z. B. Adressen ohne Benutzernamen, PGP-Schlüssel, `ASIA…` (src/lib/content.ts:149) → akzeptiert: sehr selten, Vollständigkeit verlangt die Spec nicht
 
-**Kriterien:** AC-3, AC-4, AC-7 und AC-11 mit den genannten Einschränkungen erfüllt, alle übrigen erfüllt.
+**Erste Prüfung (Commit 750ec17):** 1 Medium und 10 Low. Zehn davon sind in c9441cb behoben und nachgeprüft, die Randfälle stehen oben. Offen bleibt der Release-Workflow, der reine `.md`-Änderungen überspringt: eigener Pull Request, als Voraussetzung in PROJ-10 bis PROJ-13 vermerkt. Der erste Bericht steht als Kommentar in PR #4.
 
-**Prüfung durch den Betreiber:** Klickliste durchgegangen, keine Auffälligkeiten.
+**Entscheidung des Betreibers (2026-12-19):** Sechs Befunde kommen als PROJ-20 in den Backlog, drei sind akzeptiert. PROJ-1 ist freigabebereit.
 
-**Entscheidung des Betreibers (2026-12-19):** Alle offenen Befunde jetzt beheben.
+**Prüfung durch den Betreiber:** Preview unverändert, `/api/health` zeigt `"env":"preview"`.
 
 **Nicht geprüft:** roter Pflicht-Check mit einem echten fehlerhaften Pull Request, Laden der Inhalte in einer gebauten Seite auf Vercel (folgt mit PROJ-3/PROJ-4), Beispielschritt praktisch durchgespielt.
