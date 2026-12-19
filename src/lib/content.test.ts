@@ -17,6 +17,12 @@ afterEach(() => {
 const ETAPPEN = `etappen:
   - id: projekt
     titel: Projekt aufsetzen
+    reihenfolge: 3
+  - id: erste-aenderung
+    titel: Erste Änderung live
+    reihenfolge: 4
+  - id: konten
+    titel: Konten anlegen
     reihenfolge: 2
   - id: werkzeuge
     titel: Werkzeuge einrichten
@@ -431,6 +437,105 @@ describe("Inhaltsprüfung", () => {
   });
 });
 
+describe("Befunde aus der Prüfung von PROJ-1", () => {
+  it("findet Bilder auch mit Klammern in der Beschreibung und meldet nicht prüfbare Formen", () => {
+    const image = "/schritte/fehlt.png";
+    const missing = [
+      `![Menü [Terminal] offen](${image})`,
+      `![Menü \\[Terminal\\] offen](${image})`,
+      `Drücke \` einmal.\n\n![Terminal](${image})\n\nDrücke \` noch einmal.`,
+    ];
+    for (const markdown of missing) {
+      expectIssue(checkContent(project({ [GIT]: step({}, `${BODY}\n${markdown}\n`) })).errors, GIT, [image], markdown);
+    }
+    for (const markdown of [`![Bild]\n\n[Bild]: ${image}`, `![Bild][b]\n\n[b]: ${image}`, `<img src="${image}">`]) {
+      expectIssue(checkContent(project({ [GIT]: step({}, `${BODY}\n${markdown}\n`) })).errors, GIT, ["Bild"], markdown);
+    }
+    const inCode = `${BODY}\nSchreibe \`![Text](${image})\`.\n\n\`\`\`md\n![Text](${image})\n\`\`\`\n`;
+    expect(checkContent(project({ [GIT]: step({}, inCode) })).errors).toEqual([]);
+  });
+
+  it("erkennt Codeblöcke am Listenpunkt und meldet nicht geschlossene", () => {
+    const list = "## Warum?\n\nText\n\n## So geht's\n\n1. ```bash\n   ## kein Abschnitt\n   ```\n";
+    const help = "\n## Hängengeblieben?\n\n### Fehler?\n\nStarte neu.\n";
+    const root = project({ [GIT]: step({}, list + help) });
+    expect(checkContent(root).errors).toEqual([]);
+    expect(loadGuide(root, "production").etappen[0].schritte[0].hilfe).toEqual([
+      { frage: "Fehler?", antwort: "Starte neu." },
+    ]);
+
+    const open = project({ [GIT]: step({}, `${BODY}\n\`\`\`bash\nnode -v\n${help}`) });
+    expectIssue(checkContent(open).errors, GIT, ["Codeblock"]);
+  });
+
+  it("meldet unpassende und doppelte IDs in Entwürfen auch bei ungültiger Form", () => {
+    const draft = (id: string, reihenfolge: number) => step({ id, reihenfolge, entwurf: true });
+    const same = checkContent(project({ [GIT]: draft("Werkzeuge.git", 10), [NODE]: draft("Werkzeuge.git", 20) }));
+    expectIssue(same.errors, GIT, ["Werkzeuge.git"]);
+    expectIssue(same.errors, NODE, ["Werkzeuge.git"]);
+    expectIssue(checkContent(project({ [GIT]: draft("Projekt.git", 10) })).errors, GIT, ["Projekt.git"]);
+  });
+
+  it("wertet Kommentare und bloße Überschriften als leeren Abschnitt, Code aber als Inhalt", () => {
+    const why = (content: string) => step({}, `## Warum?\n\n${content}\n\n## So geht's\n\nText\n`);
+    for (const content of ["<!-- TODO -->", "<!-- TODO\nspäter -->", "### Hintergrund"]) {
+      expectIssue(checkContent(project({ [GIT]: why(content) })).errors, GIT, ["Warum?", "leer"], content);
+    }
+    expect(checkContent(project({ [GIT]: why("```bash\n# Kommentar\n```") })).errors).toEqual([]);
+  });
+
+  it("erkennt weitere Schlüsselarten, aber keine Platzhalter", () => {
+    const secret = "a1B2c3".repeat(6);
+    const keys = [
+      "-----BEGIN " + "PRIVATE KEY-----",
+      "-----BEGIN RSA " + "PRIVATE KEY-----",
+      "postgresql://postgres.abc:" + "geheim123" + "@aws-1.pooler.supabase.com:5432/postgres",
+      "AKIA" + "ABCDEFGH12345678",
+      "AIza" + secret.slice(0, 35),
+      "TOKEN_ghp" + "_" + secret,
+    ];
+    for (const key of keys) {
+      const result = checkContent(project({ [GIT]: step({}, `${BODY}\n${key}\n`) }));
+      expectIssue(result.errors, GIT, ["Schlüssel"], key.slice(0, 12));
+    }
+    const harmless = [
+      "postgresql://postgres:[YOUR-PASSWORD]@db.example.com:5432/postgres",
+      "postgresql://postgres:<passwort>@db.example.com:5432/postgres",
+      "postgresql://postgres:…@db.example.com",
+      "http://localhost:3000",
+      "git@github.com:ChristianBerni/app-template.git",
+    ];
+    expect(checkContent(project({ [GIT]: step({}, `${BODY}\n${harmless.join("\n\n")}\n`) })).errors).toEqual([]);
+  });
+
+  it("meldet Dateien mit anderer Endung im Schritte-Ordner", () => {
+    for (const name of ["git.markdown", "git.MD", "git.txt"]) {
+      const file = `content/schritte/werkzeuge/${name}`;
+      expectIssue(checkContent(project({ [file]: step() })).errors, file, [".md"], name);
+    }
+  });
+
+  it("meldet eine ganz fehlende Etappe", () => {
+    const text = replaceOnce(ETAPPEN, "  - id: konten\n    titel: Konten anlegen\n    reihenfolge: 2\n", "");
+    expectIssue(checkContent(project({ "content/etappen.yml": text })).errors, "content/etappen.yml", ["konten"]);
+  });
+
+  it("zeigt Entwürfe nur in ausdrücklich bekannten Umgebungen", () => {
+    const root = project({ [GIT]: step({ entwurf: true }) });
+    for (const env of [undefined, "", "staging"]) {
+      const { etappen } = loadGuide(root, env as unknown as "production");
+      expect(etappen.flatMap((e) => e.schritte), String(env)).toEqual([]);
+    }
+  });
+
+  it("nennt leere Felder leer und nicht fehlend", () => {
+    const { errors } = checkContent(project({ [GIT]: step({ skill: "", titel: "" }) }));
+    expectIssue(errors, GIT, ["skill", "leer", "entfernen"]);
+    expectIssue(errors, GIT, ["titel", "leer"]);
+    expect(errors.some((e) => e.message.includes("fehlt"))).toBe(false);
+  });
+});
+
 describe("Anleitung laden", () => {
   it("PROJ-1 AC-9: Entwürfe fehlen in Produktion und sind sonst als Entwurf erkennbar", () => {
     const root = project({
@@ -475,7 +580,9 @@ describe("Anleitung laden", () => {
           ["werkzeuge.a", "rechner"],
         ],
       ],
+      ["konten", []],
       ["projekt", [["projekt.repo", "github"]]],
+      ["erste-aenderung", []],
     ]);
   });
 
@@ -511,7 +618,9 @@ describe("Anleitung laden", () => {
     const { etappen } = loadGuide(project(), "production");
     expect(etappen.map((e) => [e.id, e.schritte])).toEqual([
       ["werkzeuge", []],
+      ["konten", []],
       ["projekt", []],
+      ["erste-aenderung", []],
     ]);
   });
 

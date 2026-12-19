@@ -11,6 +11,8 @@ import { parseDocument } from "yaml";
 import { z } from "zod";
 
 const ORTE = ["rechner", "terminal", "vscode", "github", "vercel", "supabase"] as const;
+/** An diesen Kennungen hängt der Fortschritt der Nutzer. Keine darf fehlen. */
+const ETAPPEN = ["werkzeuge", "konten", "projekt", "erste-aenderung"] as const;
 const GRUPPEN = ["einmalig", "feature", "jederzeit"] as const;
 
 /** Namen der vorhandenen Prüfregeln. Wird mit PROJ-6 gefüllt. */
@@ -144,8 +146,24 @@ const ablaufSchema = entry({
 
 // --- Schlüssel ---------------------------------------------------------------
 
-const SECRET =
-  /\b(?:gh[pousr]_[A-Za-z0-9]{20,}|github_pat_\w{20,}|sk-[\w-]{20,}|sb_secret_[\w-]{20,}|sbp_[A-Za-z0-9_]{20,}|eyJ[\w-]{15,}(?:\.[\w-]+)*)/g;
+const SECRET = new RegExp(
+  "(?<![A-Za-z0-9])(?:" +
+    [
+      "gh[pousr]_[A-Za-z0-9]{20,}",
+      "github_pat_\\w{20,}",
+      "sk-[\\w-]{20,}",
+      "sb_secret_[\\w-]{20,}",
+      "sbp_[A-Za-z0-9_]{20,}",
+      "eyJ[\\w-]{15,}(?:\\.[\\w-]+)*",
+      "AKIA[0-9A-Z]{16}",
+      "AIza[\\w-]{35}",
+      "-----BEGIN (?:[A-Z]+ )*PRIVATE KEY-----",
+      // Adresse mit Passwort, außer es ist erkennbar ein Platzhalter wie [YOUR-PASSWORD], <passwort> oder …
+      "[a-z][a-z0-9+.-]*://[^\\s:/@]+:(?![[<{(*…]|\\.\\.\\.)[^\\s/@]+@",
+    ].join("|") +
+    ")",
+  "g",
+);
 
 /** Letzte Sicherung: Keine Meldung darf einen Schlüssel enthalten, auch nicht als Teil eines falschen Werts. */
 const redact = (value: string) => value.replace(SECRET, "[Schlüssel entfernt]");
@@ -201,7 +219,7 @@ function describeIssues(error: z.ZodError, raw: unknown, prefix: PropertyKey[] =
       return `${place ? `${place}: ` : ""}unbekanntes Feld ${issue.keys.join(", ")}`;
     }
     const value = issue.path.reduce<unknown>((v, key) => (v as Raw | undefined)?.[key as string], raw);
-    return `${place} ${value === undefined || value === null ? "fehlt" : issue.message}`;
+    return `${place} ${value === undefined ? "fehlt" : value === null ? "ist leer" : issue.message}`;
   });
 }
 
@@ -246,7 +264,9 @@ function checkConnections(raw: Raw, key: string, known: unknown[], kind: string,
 function readFrames(root: string, error: Report) {
   const etappen = readFrame(root, "etappen", etappenSchema, error, (raw, problem) => {
     const list = entries(raw, "etappen");
-    for (const id of duplicates(list.map((e) => e.id))) problem(`id „${id}“ ist doppelt`);
+    const ids = list.map((e) => e.id);
+    for (const id of ETAPPEN) if (!ids.includes(id)) problem(`Etappe „${id}“ fehlt`);
+    for (const id of duplicates(ids)) problem(`id „${id}“ ist doppelt`);
     for (const n of duplicates(list.map((e) => e.reihenfolge))) problem(`reihenfolge ${n} ist doppelt`);
   });
 
@@ -291,15 +311,27 @@ const ANLEITUNG = "So geht's";
 const HILFE = "Hängengeblieben?";
 const SECTIONS = [WARUM, ANLEITUNG, HILFE];
 
+/** Zeilen mit der Angabe, ob sie zu einem Codeblock gehören. Ein Block darf auch direkt am Listenpunkt beginnen. */
+function scanLines(markdown: string) {
+  let fence: string | null = null;
+  const lines = markdown.split(/\r?\n/).map((line) => {
+    if (fence === null) {
+      const start = line.match(/^\s*(?:(?:[-*+]|\d+[.)]|>)\s+)*(`{3,}(?=[^`]*$)|~{3,})/);
+      if (start) fence = start[1];
+      return { line, code: start !== null };
+    }
+    const end = line.match(/^[\s>]*(`{3,}|~{3,})\s*$/);
+    if (end?.[1].startsWith(fence)) fence = null;
+    return { line, code: true };
+  });
+  return { lines, unclosed: fence !== null };
+}
+
 /** Teilt Markdown an Überschriften einer Ebene. Zeilen in Codeblöcken zählen nicht als Überschrift. */
 function splitByHeading(markdown: string, marker: "##" | "###") {
   const parts: { heading: string | null; lines: string[] }[] = [{ heading: null, lines: [] }];
-  let fence: string | null = null;
-  for (const line of markdown.split(/\r?\n/)) {
-    const mark = line.match(/^\s*(`{3,}|~{3,})(.*)$/);
-    if (mark && fence === null) fence = mark[1];
-    else if (mark && fence && mark[1].startsWith(fence) && !mark[2].trim()) fence = null;
-    if (fence === null && line.startsWith(`${marker} `)) {
+  for (const { line, code } of scanLines(markdown).lines) {
+    if (!code && line.startsWith(`${marker} `)) {
       parts.push({ heading: line.slice(marker.length + 1).trim(), lines: [] });
     } else {
       parts[parts.length - 1].lines.push(line);
@@ -308,9 +340,21 @@ function splitByHeading(markdown: string, marker: "##" | "###") {
   return parts.map(({ heading, lines }) => ({ heading, text: lines.join("\n").trim() }));
 }
 
-/** Entfernt Codeblöcke und Code im Text, damit Beispiele darin nicht als Bilder zählen. */
+/** Kommentare und bloße Überschriften sind kein Inhalt. */
+const hasContent = (markdown: string) =>
+  scanLines(markdown.replace(/<!--[\s\S]*?-->/g, "")).lines.some(
+    ({ line, code }) => code || (line.trim() !== "" && !/^\s*#{1,6}(?:\s|$)/.test(line)),
+  );
+
+/** Entfernt Codeblöcke und Code in einer Zeile, damit Beispiele darin nicht als Bilder zählen. */
 const withoutCode = (markdown: string) =>
-  markdown.replace(/^\s*(`{3,}|~{3,})[^\n]*\n[\s\S]*?^\s*\1[`~]*\s*$/gm, "").replace(/(`+)[^`]+\1/g, "");
+  scanLines(markdown)
+    .lines.filter(({ code }) => !code)
+    .map(({ line }) => line.replace(/(?<!`)(`+)(?!`)[^`]+\1(?!`)/g, ""))
+    .join("\n");
+
+/** ![Beschreibung](Pfad), die Beschreibung darf eckige Klammern enthalten */
+const IMAGE = /!\[((?:\\.|[^[\]\\]|\[[^[\]]*\])*)\]\(\s*([^)\s]+)[^)]*\)/g;
 
 type ReadStep = Partial<SchrittFelder> & SchrittBasis & { entwurf: boolean };
 type StepContext = {
@@ -355,17 +399,24 @@ function readStep(file: string, ctx: StepContext): ReadStep | null {
   for (const [key, schema] of Object.entries(stepShape)) {
     const result = schema.safeParse(raw[key]);
     if (result.success) fields[key] = result.data;
-    else for (const message of describeIssues(result.error, raw[key], [key])) defect(message);
+    else {
+      const optional = schema.safeParse(undefined).success;
+      const hint = optional && (raw[key] === null || raw[key] === "") ? ", bitte ausfüllen oder entfernen" : "";
+      for (const message of describeIssues(result.error, raw[key], [key])) defect(message + hint);
+    }
   }
   for (const key of Object.keys(raw)) if (!(key in stepShape)) defect(`unbekanntes Feld ${key}`);
   const valid = fields as Partial<SchrittFelder & SchrittBasis>;
 
   // Kennung: Fehler auch bei Entwürfen, weil der Fortschritt der Nutzer daran hängt.
-  if (valid.id && valid.id !== `${folder}.${shortName}`) {
-    error(`id „${valid.id}“ passt nicht zum Dateipfad, erwartet „${folder}.${shortName}“`);
+  // Verglichen wird der Wert aus der Datei, auch wenn seine Form ungültig ist. Weil jede id zu ihrem
+  // Dateipfad passen muss, sind doppelte ids damit ausgeschlossen.
+  const id = `${folder}.${shortName}`;
+  if (typeof raw.id === "string" && raw.id && raw.id !== id) {
+    error(`id „${raw.id}“ passt nicht zum Dateipfad, erwartet „${id}“`);
   }
-  if (valid.id && valid.etappe && valid.id.split(".")[0] !== valid.etappe) {
-    error(`id „${valid.id}“ passt nicht zur etappe „${valid.etappe}“`);
+  if (typeof raw.id === "string" && raw.id && valid.etappe && raw.id.split(".")[0] !== valid.etappe) {
+    error(`id „${raw.id}“ passt nicht zur etappe „${valid.etappe}“`);
   }
 
   if (valid.etappe && ctx.etappen && !ctx.etappen.includes(valid.etappe)) {
@@ -388,6 +439,7 @@ function readStep(file: string, ctx: StepContext): ReadStep | null {
 
   // Abschnitte
   const body = parts[2] ?? "";
+  if (scanLines(body).unclosed) defect("Codeblock ist nicht geschlossen, der Text danach würde als Code gelten");
   const sections = new Map<string, string>();
   for (const { heading, text: content } of splitByHeading(body, "##")) {
     const name = heading?.replace(/’/g, "'");
@@ -403,13 +455,13 @@ function readStep(file: string, ctx: StepContext): ReadStep | null {
   }
   for (const name of [WARUM, ANLEITUNG]) {
     if (!sections.has(name)) defect(`Abschnitt „${name}“ fehlt`);
-    else if (!sections.get(name)) defect(`Abschnitt „${name}“ ist leer`);
+    else if (!hasContent(sections.get(name) ?? "")) defect(`Abschnitt „${name}“ ist leer`);
   }
   const hilfe: SchrittBasis["hilfe"] = [];
   for (const { heading, text: content } of splitByHeading(sections.get(HILFE) ?? "", "###")) {
     if (heading === null) {
       if (content) defect(`Abschnitt „${HILFE}“: Text vor der ersten Frage (###), er würde nicht angezeigt`);
-    } else if (!content) {
+    } else if (!hasContent(content)) {
       defect(`Abschnitt „${HILFE}“: Antwort fehlt bei „${heading}“`);
     } else {
       hilfe.push({ frage: heading, antwort: content });
@@ -431,15 +483,17 @@ function readStep(file: string, ctx: StepContext): ReadStep | null {
     defect("warum_bild fehlt, warum_bild_text gibt es nur zusammen mit einem Bild");
   }
   const visible = withoutCode(body);
-  for (const [, alt, src] of visible.matchAll(/!\[([^\]]*)\]\(\s*([^)\s]+)[^)]*\)/g)) {
+  for (const [, alt, src] of visible.matchAll(IMAGE)) {
     checkImage(src);
     if (!alt.trim()) defect(`Bild ${src} hat keine Beschreibung`);
   }
-  if (/<img\b|!\[[^\]]*\]\[/i.test(visible)) {
-    defect("Bilder bitte in der Form ![Beschreibung](/schritte/…) einbinden, andere Formen werden nicht geprüft");
+  // Alles, was nach einem Bild aussieht und oben nicht geprüft wurde
+  for (const line of visible.replace(IMAGE, "").split("\n")) {
+    if (/!\[|<img\b/i.test(line)) {
+      defect(`Bild nicht prüfbar, bitte als ![Beschreibung](/schritte/…) einbinden: ${line.trim()}`);
+    }
   }
 
-  const id = `${folder}.${shortName}`;
   const baustein = ctx.bausteine.find((b) => Array.isArray(b.orte) && b.orte.includes(valid.ort))?.id;
   return {
     ...valid,
@@ -494,8 +548,11 @@ function readContent(root: string, rules: readonly string[]) {
     warning: add(warnings),
   };
   const steps = listFiles(root, "content/schritte")
-    .filter((file) => file.endsWith(".md"))
     .flatMap((file) => {
+      if (!file.endsWith(".md")) {
+        error(file, "Schritte brauchen die Endung .md, Bilder gehören nach public/schritte/");
+        return [];
+      }
       const raw = readStep(file, ctx);
       return raw ? [{ file, raw }] : [];
     });
@@ -512,7 +569,7 @@ export function checkContent(root: string, options: { rules?: readonly string[] 
 }
 
 /**
- * Lädt die Anleitung sortiert, in Produktion ohne Entwürfe. Bricht bei Fehlern ab,
+ * Lädt die Anleitung sortiert. Entwürfe nur, wenn die Umgebung ausdrücklich "local" oder "preview" ist. Bricht bei Fehlern ab,
  * damit der Build scheitert, statt eine kaputte Anleitung zu veröffentlichen.
  */
 export function loadGuide(root: string, appEnv: AppEnv): Guide {
@@ -527,7 +584,8 @@ export function loadGuide(root: string, appEnv: AppEnv): Guide {
   const byOrder = (a: { reihenfolge?: number }, b: { reihenfolge?: number }) =>
     (a.reihenfolge ?? Number.MAX_SAFE_INTEGER) - (b.reihenfolge ?? Number.MAX_SAFE_INTEGER);
   // Ohne Fehler sind bei fertigen Schritten alle Pflichtfelder da, nur Entwürfe dürfen unvollständig sein.
-  const visible = steps.filter((s) => appEnv !== "production" || !s.entwurf).sort(byOrder) as Schritt[];
+  const showDrafts = appEnv === "local" || appEnv === "preview";
+  const visible = steps.filter((s) => showDrafts || !s.entwurf).sort(byOrder) as Schritt[];
 
   const stages = etappen.etappen
     .toSorted(byOrder)

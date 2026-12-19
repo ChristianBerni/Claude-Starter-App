@@ -112,6 +112,10 @@ Dein Rechner ──────── GitHub ───────────�
 - **Lösung bis zum Start:** selbst einmal in Produktion anmelden, dann in Supabase prod → Authentication → Sign In / Providers → **Allow new users to sign up** ausschalten. Wer schon ein Konto hat, kann sich weiter anmelden.
 - Gehört in die Anleitung: Nach dem ersten Live-Gang daran denken, wer Zugang hat.
 
+### Befehle mit `npm run …`
+- ❓ **„Was bedeutet denn `npm run content:check`?“** → „Führe das Skript mit dem Namen `content:check` aus.“ `npm` kam mit Node.js auf den Rechner. Die Namen stehen in `package.json` unter `scripts`, deshalb geht der Befehl nur im Projektordner.
+- Gehört in die Anleitung: vor dem **ersten** `npm run …` erklären, was npm ist, woher der Name kommt und ob der Befehl etwas verändert.
+
 ## Fehler in der Vorlage, die dabei auffielen
 - **Vercel meldet keine Deployments an GitHub:** Neue Vercel-Projekte haben „Create Deployments“ für GitHub ausgeschaltet (`gitProviderOptions.createDeployments: disabled`). Dann startet `e2e-preview` (Auslöser `deployment_status`) nie, und wegen des Branch-Schutzes ließe sich **kein PR mergen**. Lösung: in Vercel unter Settings → Git einschalten. Woran man es merkt: Bei einem PR fehlt der Check `e2e-preview` dauerhaft, und `gh api repos/<owner>/<repo>/deployments` ist leer. **In `app-template` korrigiert (PR #7).**
 - **IPv6:** Der erste CI-Lauf scheiterte bei `migrate-staging` mit „IPv6 is not supported on your current network“. Die direkte Datenbankadresse `db.<ref>.supabase.co` ist nur über IPv6 erreichbar, GitHub-Runner können nur IPv4. Lokal fiel das nicht auf, weil das Heimnetz IPv6 kann. Lösung: Migrationen über den **Shared Pooler** (IPv4, Session-Modus Port 5432). Neue Variablen `STAGING_POOLER_HOST` und `PROD_POOLER_HOST`, das Passwort wird für die URL kodiert und im Log maskiert. ❓ **„Soll ich aus dem Connection String den Teil rauskopieren?“** → Ja, aber einfacher: bei **Connect** steht er unter *Connection parameters* bei **host:**. **Nicht** „Enable IPv4 add-on“ klicken, das kostet Geld und ist unnötig. **In `app-template` korrigiert (PR #7).**

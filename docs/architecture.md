@@ -28,7 +28,7 @@ Startklar besteht aus drei Teilen:
 - `content/etappen.yml` beschreibt die vier Etappen, `content/bausteine.yml` die vier Bausteine (Rechner, GitHub, Vercel, Supabase) und ihre Verbindungen für die Übersicht.
 - `content/ablauf.yml` beschreibt den Entwicklungsablauf mit den Skills der Vorlage (einmalig, pro Feature, jederzeit) samt Rückwegen. Schritte verweisen mit dem optionalen Feld `skill` darauf.
 - Jeder Schritt nennt seinen `ort` und gehört darüber zu genau einem Baustein. Die Pflichtabschnitte sind „Warum?“ und „So geht's“, optional ist „Hängengeblieben?“.
-- Ein Zod-Schema prüft alle Dateien beim Build und in `npm run verify`: Pflichtfelder, eindeutige IDs, vorhandene Bilder, bekannte Prüfregeln, keine Schlüssel.
+- Ein Zod-Schema prüft alle Dateien mit `npm run content:check`, in `npm run verify` und in der CI. Sobald eine Seite die Inhalte lädt (PROJ-3, PROJ-4), bricht bei Fehlern auch der Build ab. Geprüft werden Pflichtfelder, eindeutige IDs, vorhandene Bilder, bekannte Prüfregeln, keine Schlüssel.
 - Schritte mit `entwurf: true` sind nur lokal und in der Preview sichtbar, nie in Produktion.
 - `geltung: person` gilt einmal pro Person (Etappen 1 und 2), `geltung: projekt` gilt pro Projekt (Etappen 3 und 4).
 - Eine Schreibanleitung für Claude liegt unter `content/SCHREIBANLEITUNG.md` (PROJ-1).
