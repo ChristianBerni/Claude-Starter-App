@@ -28,3 +28,8 @@ Status immer mit Farbe, Symbol **und** Text, nie nur mit Farbe (lesbar auch bei 
 
 ## Name
 Arbeitstitel: **Startklar**.
+
+## Visuelle Führung
+- Bild vor Text: erst das Zusammenspiel der Bausteine (Rechner, GitHub, Vercel, Supabase), dann der Weg mit dem aktuellen Stand, dann die Details.
+- Der Entwicklungsablauf mit den Skills ist ein eigenes Bild, kein Fließtext.
+- Details erst auf Klick. Lange Textseiten und Tabellen als Hauptansicht vermeiden.
