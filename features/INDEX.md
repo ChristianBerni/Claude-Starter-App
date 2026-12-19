@@ -6,7 +6,7 @@ Status: backlog → specified → in-build → in-review → live
 
 | ID | Feature | Status | Priorität | Abhängig von |
 | --- | --- | --- | --- | --- |
-| PROJ-1 | [Schritt-Format und Inhaltsprüfung](PROJ-1-schritt-format.md) | in-build | P0 | – |
+| PROJ-1 | [Schritt-Format und Inhaltsprüfung](PROJ-1-schritt-format.md) | in-review | P0 | – |
 | PROJ-2 | [Startseite und Einstieg](PROJ-2-startseite.md) | backlog | P0 | – |
 | PROJ-3 | [Übersichtskarte](PROJ-3-uebersichtskarte.md) | backlog | P0 | PROJ-1 |
 | PROJ-4 | [Schrittansicht](PROJ-4-schrittansicht.md) | backlog | P0 | PROJ-1 |
