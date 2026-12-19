@@ -1,7 +1,7 @@
 ---
 id: PROJ-1
 title: Schritt-Format und Inhaltsprüfung
-status: in-review
+status: live
 priority: P0
 depends_on: []
 ---
@@ -143,3 +143,11 @@ Kein Critical, kein High, kein Medium. Alle Akzeptanzkriterien sind erfüllt, AC
 **Prüfung durch den Betreiber:** Preview unverändert, `/api/health` zeigt `"env":"preview"`.
 
 **Nicht geprüft:** roter Pflicht-Check mit einem echten fehlerhaften Pull Request, Laden der Inhalte in einer gebauten Seite auf Vercel (folgt mit PROJ-3/PROJ-4), Beispielschritt praktisch durchgespielt.
+
+## Go-live
+- **Datum:** 2026-12-19
+- **Merge-Commit:** c3c38f0 (PR #4)
+- **Produktion:** https://startklar-app.vercel.app, `/api/health` meldet `"env":"production"` und Commit `c3c38f0`
+- **Release-Lauf:** https://github.com/ChristianBerni/Claude-Starter-App/actions/runs/50516572189, Prüfung und Deployment erfolgreich
+- **Smoke-Test:** im Lauf übersprungen, von Hand gegen Produktion nachgeholt, 4 von 4 grün
+- **Release-Tag:** keiner, der Job wurde ebenfalls übersprungen. Ursache und Lösung stehen in `docs/lernprotokoll-fundament.md` unter „Fehler in der Vorlage“.
