@@ -100,3 +100,17 @@ Pflichtabschnitte im Text: `## Warum?` und `## So geht's`. Optional: `## Hängen
 | Entwürfe mit `entwurf: true`: in Produktion unsichtbar, Mängel nur als Warnung | Die Anleitung wächst Stück für Stück, live geht nur Vollständiges | 2026-12-19 |
 | Doppelte IDs, unlesbare Dateien und Schlüssel sind auch bei Entwürfen Fehler | Sie beschädigen andere Schritte oder verletzen den Sicherheitsgrundsatz | 2026-12-19 |
 | Reihenfolge steht nur im Feld, nicht im Dateinamen | Eine Quelle, kein Umbenennen beim Einfügen | 2026-12-19 |
+
+## Umsetzung
+- **Modul:** `src/lib/content.ts` mit `checkContent(root)` (prüfen) und `loadGuide(root, appEnv)` (sortiert laden, bricht bei Fehlern ab). Die Seiten aus PROJ-3 und PROJ-4 übergeben `NEXT_PUBLIC_APP_ENV`.
+- **Befehl:** `npm run content:check` (`scripts/check-content.mjs`), Teil von `npm run verify` und eigener Schritt im CI-Job `checks`.
+- **Inhalte:** `content/etappen.yml`, `content/bausteine.yml`, `content/ablauf.yml`, `content/SCHREIBANLEITUNG.md`. Schritte gibt es noch keine.
+- **Neues Paket:** `yaml`. Node mindestens 22.18 (vorher 22), weil der Befehl die TypeScript-Datei direkt ausführt.
+- **Migrationen, Umgebungsvariablen:** keine.
+
+**Genauer als die Spec, damit nichts unbemerkt verloren geht:**
+- Die `id` muss auch zum Dateipfad passen, Fehler auch bei Entwürfen.
+- Unbekannte oder doppelte Abschnitte, Text außerhalb der Abschnitte und Fragen ohne Antwort sind Mängel wie in AC-3.
+- Bilder sind nur als `![Beschreibung](/schritte/…)` erlaubt, weil andere Formen nicht geprüft werden.
+
+**Offen, außerhalb dieses Features:** Der Release-Workflow ignoriert Änderungen, die nur `.md`-Dateien betreffen (`paths-ignore` in `.github/workflows/release.yml`). Ein Pull Request, der nur Schritte ändert, geht deshalb nach dem Merge nicht live. Muss vor den ersten Inhalten (PROJ-10 bis PROJ-13) gelöst sein.

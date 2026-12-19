@@ -1,0 +1,71 @@
+# Der Entwicklungsablauf mit den Skills aus app-template (dort unter .claude/skills/).
+# Ändern sich die Skills in der Vorlage, muss diese Datei von Hand nachgezogen werden.
+skills:
+  - name: kickoff
+    titel: Idee klären
+    gruppe: einmalig
+    reihenfolge: 1
+    wann: Ganz am Anfang, wenn du dein neues Projekt zum ersten Mal in Claude Code geöffnet hast.
+    warum: Claude muss wissen, was du für wen bauen willst. Sonst entsteht Code, der an deiner Idee vorbeigeht.
+    ergebnis: Eine Beschreibung deines Produkts und eine Liste der Funktionen, die es haben soll.
+    bausteine: [rechner, github]
+  - name: foundation
+    titel: Fundament legen
+    gruppe: einmalig
+    reihenfolge: 2
+    wann: Direkt nach dem Kickoff, bevor du die erste Funktion baust.
+    warum: Alle Dienste werden einmal verbunden. Danach kannst du dich ganz auf deine App konzentrieren.
+    ergebnis: Eine noch leere App, die als Vorschau und in Produktion läuft, mit automatischen Prüfungen.
+    bausteine: [rechner, github, vercel, supabase]
+  - name: spec
+    titel: Genau festlegen
+    gruppe: feature
+    reihenfolge: 1
+    wann: Vor jeder neuen Funktion und vor jeder Änderung an einer bestehenden.
+    warum: Missverständnisse lassen sich in einem Text schnell klären, im fertigen Code nur mühsam.
+    ergebnis: Eine Beschreibung mit klaren Kriterien, woran man erkennt, dass die Funktion fertig ist.
+    bausteine: [rechner]
+  - name: tests
+    titel: Erfolg messbar machen
+    gruppe: feature
+    reihenfolge: 2
+    wann: Sobald du der Beschreibung zugestimmt hast und bevor Code entsteht.
+    warum: Die Tests legen fest, was richtig ist. So prüft der Computer das Ergebnis und nicht nur dein Eindruck.
+    ergebnis: Ein Test pro Kriterium und ein Pull Request auf GitHub. Die Tests schlagen noch fehl, das ist gewollt.
+    bausteine: [rechner, github]
+  - name: build
+    titel: Bauen
+    gruppe: feature
+    reihenfolge: 3
+    wann: Wenn die Tests stehen, und noch einmal, wenn bei der Prüfung etwas gefunden wurde.
+    warum: Claude schreibt jetzt den Code und hat mit den Tests ein festes Ziel.
+    ergebnis: Die Funktion ist fertig, alle Prüfungen sind grün, und du kannst sie in der Vorschau ausprobieren.
+    bausteine: [rechner, github, vercel, supabase]
+  - name: review
+    titel: Prüfen
+    gruppe: feature
+    reihenfolge: 4
+    wann: Wenn alles grün ist und die Vorschau läuft.
+    warum: Ein frischer Blick findet Fehler, die beim Bauen niemandem aufgefallen sind.
+    ergebnis: Ein Prüfbericht. Gibt es Befunde, geht es zurück zu /build.
+    bausteine: [rechner, github, vercel]
+  - name: release
+    titel: Veröffentlichen
+    gruppe: feature
+    reihenfolge: 5
+    wann: Wenn die Prüfung bestanden ist und du die Funktion freigeben willst.
+    warum: Zuerst wird die Datenbank angepasst, dann die App. So passt beides immer zusammen.
+    ergebnis: Die Funktion ist für alle Nutzer online.
+    bausteine: [rechner, github, vercel, supabase]
+  - name: status
+    titel: Überblick bekommen
+    gruppe: jederzeit
+    reihenfolge: 1
+    wann: Immer, wenn du nicht weißt, wo du stehst, zum Beispiel nach einer Pause.
+    warum: Du musst dir nichts merken. Der Stand steht in den Dateien deines Projekts.
+    ergebnis: Eine Übersicht über alle Funktionen und der nächste passende Befehl. Geändert wird nichts.
+    bausteine: [rechner, github]
+rueckwege:
+  - von: review
+    nach: build
+    beschriftung: bei Befunden

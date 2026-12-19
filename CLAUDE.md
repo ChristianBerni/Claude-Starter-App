@@ -25,10 +25,11 @@ Jede Arbeit folgt diesem Prozess. Details stehen in den Skills, die Regeln in `.
 
 ```bash
 npm run dev          # lokaler Server, http://localhost:3000
-npm run verify       # lint, typecheck, unit tests, Spec-Prüfung, build
+npm run verify       # lint, typecheck, unit tests, Spec- und Inhaltsprüfung, build
 npm test             # Vitest
 npm run test:e2e     # Playwright (lokal oder gegen PLAYWRIGHT_BASE_URL)
 npm run specs        # Specs prüfen und features/INDEX.md neu erzeugen
+npm run content:check  # Schritte und Rahmendateien in content/ prüfen
 npm run db:new name  # neue Migration in supabase/migrations/
 ```
 
@@ -39,6 +40,7 @@ npm run db:new name  # neue Migration in supabase/migrations/
 - `docs/decisions.md` technische Entscheidungen mit Begründung
 - `docs/WORKFLOW.md` Checkliste für den Nutzer: was wann in welchem Tool passiert
 - `docs/setup.md` Konten, Secrets, Umgebungen
+- `content/` Inhalte der Anleitung, vor jeder Änderung `content/SCHREIBANLEITUNG.md` lesen
 - `features/PROJ-X-name.md` eine Spec pro Feature, Status im Frontmatter
 - `features/INDEX.md` erzeugt, nie von Hand bearbeiten
 - `supabase/migrations/` alle Datenbankänderungen als SQL-Dateien
